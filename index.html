@@ -1,86 +1,75 @@
 <!doctype html>
 <meta charset="utf-8">
 <style>
-  :root { color-scheme: dark; }
-  body { margin:0; padding:10px; font:13px Inter,system-ui,sans-serif; background:#16161c; color:#ececf2; }
-  input,button { font:inherit; color:inherit; background:#14151b; border:1px solid #2e303c; border-radius:7px; padding:4px 8px; }
-  button { cursor:pointer; }
-  header { display:flex; gap:6px; align-items:center; margin-bottom:8px; } header b { flex:1; font-size:17px; }
-  .card { background:#1d1e27; border:1px solid #2e303c; border-radius:8px; padding:6px; margin-bottom:6px; }
-  .card.on { border-color:#9d8cff; background:#2d2950; }
-  .line { display:flex; gap:6px; align-items:center; } .line span { flex:1; font-weight:700; overflow:hidden; text-overflow:ellipsis; }
-  input { width:34px; text-align:center; }
-  small { color:#8b8da0; }
-  .fx { display:inline-block; margin:5px 4px 0 0; padding:1px 4px 1px 8px; border:1px solid #9d8cff; border-radius:10px; font-size:12px; }
-  .fx button { border:0; background:none; padding:0 4px; }
+  :root { color-scheme: dark; --line:#2e303c; --dim:#8b8da0; --acc:#9d8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; font:13px Inter,system-ui,sans-serif; background:#16161c; color:#ececf2; }
+  input,button { font:inherit; color:inherit; background:#14151b; border:1px solid var(--line); border-radius:8px; padding:5px 9px; }
+  button { cursor:pointer; } button:hover { border-color:var(--acc); }
+  header { display:flex; gap:10px; align-items:center; padding:10px; border-bottom:1px solid var(--line); background:linear-gradient(135deg,#2d2950,#16161c 70%); }
+  .badge { width:46px; height:46px; flex:none; display:grid; place-content:center; text-align:center; border:2px solid var(--acc); border-radius:50%; }
+  .badge small { font-size:8px; text-transform:uppercase; letter-spacing:.08em; } .badge b { font-size:18px; line-height:1.1; }
+  header > div:last-child { min-width:0; } #turn { display:block; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  small { color:var(--dim); }
+  #list { flex:1; overflow-y:auto; padding:10px; }
+  .card { display:flex; gap:10px; align-items:center; background:#1d1e27; border:1px solid var(--line); border-radius:12px; padding:8px; margin-bottom:6px; }
+  .card.on { border-color:var(--acc); background:#2d2950; box-shadow:0 0 12px #9d8cff55; }
+  .body { flex:1; min-width:0; } .name { display:block; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  input { width:40px; text-align:center; }
+  input.init { width:42px; height:42px; flex:none; padding:0; border-radius:50%; font-size:17px; font-weight:700; }
+  input.mod { width:34px; padding:0; margin-left:4px; background:none; border-color:transparent; color:var(--dim); }
+  .body button { padding:1px 7px; font-size:11px; margin-left:6px; }
+  .fx { display:inline-block; margin:5px 4px 0 0; padding:1px 4px 1px 8px; border-radius:10px; background:#e0b64a22; color:#f0cd72; font-size:11px; }
+  .fx button { border:0; background:none; margin:0; padding:0 4px; }
+  footer { display:flex; gap:6px; padding:10px; border-top:1px solid var(--line); } footer:empty { display:none; }
+  #next { flex:1; background:var(--acc); border-color:var(--acc); color:#16161c; font-weight:700; }
 </style>
-<header><b id="round"></b></header>
+<header><div class="badge"><small>Rodada</small><b id="round">–</b></div><div><small id="label">Preparação</small><b id="turn">Iniciativa</b></div></header>
 <div id="list"></div>
+<footer></footer>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const { INIT, FX, STATE, END, compare, tied, step } = await import(`./core.js?t=${Date.now()}`);
+const { tied, read, run, CMD } = await import(`./core.js?t=${Date.now()}`);
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-let gm = false, me = "";
+let gm = false, turn = null;
 
-const read = async () => {
-  const items = await OBR.scene.items.getItems((i) => i.metadata[INIT] || i.metadata[FX]?.length);
-  const all = items.map((i) => ({ ...i.metadata[INIT], id: i.id, name: i.metadata["com.exemplo.ficha/sheet"]?.name || i.text?.plainText || i.name,
-    inList: !!i.metadata[INIT], fx: i.metadata[FX] ?? [], hidden: !i.visible || !!i.metadata[INIT]?.secret,
-    mine: gm || i.createdUserId === me || i.metadata["com.exemplo.ficha/sheet"]?.owner === me }));
-  const state = (await OBR.scene.getMetadata())[STATE] ?? { round: 1, turn: null, pos: 0 };
-  return { all, list: all.filter((e) => e.inList).sort(compare), state };
-};
-const edit = (ids, change) => OBR.scene.items.updateItems(ids, (items) => items.forEach(change));
-
-let busy = false; // evita passar dois turnos com clique duplo
-async function move(dir) {
-  if (busy) return;
-  busy = true;
-  try {
-    const { all, list, state } = await read();
-    const result = step(list, state, dir, all.filter((e) => !e.inList).map((e) => e.id));
-    if (!result) return;
-    const ended = [];
-    for (const [id, amount] of result.ticks) {
-      const entry = all.find((e) => e.id === id);
-      if (!entry?.fx.length) continue;
-      const fx = entry.fx.map((f) => ({ ...f, left: f.left + amount }));
-      fx.forEach((f) => amount < 0 && f.left === 0 && ended.push({ text: `${f.name} de ${entry.name} acabou!`, hidden: entry.hidden }));
-      await edit([id], (item) => (item.metadata[FX] = fx));
-    }
-    await OBR.scene.setMetadata({ [STATE]: result.state });
-    for (const e of ended) await OBR.broadcast.sendMessage(END, e.text, { destination: e.hidden ? "LOCAL" : "ALL" });
-  } finally { busy = false; }
+// O mestre executa direto; os jogadores pedem ao navegador do mestre
+let queue = Promise.resolve();
+function send(cmd) {
+  queue = queue.then(async () => {
+    if (gm) return run(OBR, cmd);
+    if (!(await OBR.party.getPlayers()).some((p) => p.role === "GM")) return OBR.notification.show("O mestre precisa estar na sala.");
+    await OBR.broadcast.sendMessage(CMD, cmd, { destination: "REMOTE" });
+  }).catch(console.error);
 }
-
-async function reset() {
-  const { all } = await read();
-  if (all.length) await edit(all.map((e) => e.id), (item) => { delete item.metadata[INIT]; delete item.metadata[FX]; });
-  await OBR.scene.setMetadata({ [STATE]: undefined });
-}
+const move = (dir) => send({ type: "move", dir, turn });
 
 async function render() {
   if (!(await OBR.scene.isReady())) return $("list").replaceChildren("Abra uma cena.");
   if (document.activeElement?.matches("input")) return; // redesenha quando sair do campo
-  const { all, list, state } = await read();
-  $("round").textContent = state.turn ? `Rodada ${state.round}` : "Preparação";
+  const { all, list, state } = await read(OBR);
+  turn = state.turn;
+  const now = all.find((e) => e.id === state.turn);
+  $("round").textContent = state.turn ? state.round : "–";
+  $("label").textContent = state.turn ? "Vez de" : "Preparação";
+  $("turn").textContent = !state.turn ? "Iniciativa" : now && (gm || !now.hidden) ? now.name : "???";
   const card = (e) => {
-    const number = (field, label) => el("input", { value: e[field], title: label, ariaLabel: label, disabled: !e.mine,
-      onchange: (ev) => { ev.target.blur(); edit([e.id], (item) => (item.metadata[INIT] = { ...item.metadata[INIT], [field]: Number(ev.target.value) || 0, tie: 0 })); } });
+    const number = (field, label) => el("input", { className: field === "value" ? "init" : "mod", value: e[field], title: label, ariaLabel: label,
+      onchange: (ev) => { ev.target.blur(); send({ type: "set", id: e.id, field, value: Number(ev.target.value) || 0 }); } });
     const group = e.inList ? tied(list, e) : [];
-    const line = el("div", { className: "line" }, el("span", { textContent: e.name }));
-    if (group.length > 1 && gm) line.append(el("button", { textContent: "🎲 Desempatar", onclick: () => {
+    const body = el("div", { className: "body" }, el("span", { className: "name", textContent: e.name }));
+    if (e.inList) body.append(el("small", { textContent: "Mod." }), number("mod", "Modificador"));
+    if (e.tie) body.append(el("small", { textContent: ` 🎲${e.tie}` }));
+    if (group.length > 1 && e.value) body.append(el("button", { textContent: "🎲 Desempatar", onclick: () => {
       const rolls = new Map(group.map((g) => [g.id, 1 + Math.floor(Math.random() * 20)]));
-      edit([...rolls.keys()], (item) => (item.metadata[INIT] = { ...item.metadata[INIT], tie: rolls.get(item.id) }));
+      send({ type: "tie", rolls: Object.fromEntries(rolls) });
     } }));
-    if (e.tie) line.append(el("small", { textContent: `🎲${e.tie}` }));
-    if (e.inList) line.append(el("small", { textContent: "Inic." }), number("value", "Iniciativa"), el("small", { textContent: "Mod." }), number("mod", "Modificador"));
-    const box = el("div", { className: `card${state.turn === e.id ? " on" : ""}` }, line);
+    const box = el("div", { className: `card${state.turn === e.id ? " on" : ""}` }, ...(e.inList ? [number("value", "Iniciativa")] : []), body);
     for (const f of e.fx.filter((f) => f.left > 0)) {
       const chip = el("span", { className: "fx", textContent: `${f.name}: ${Math.min(f.left, f.total)} rod.` });
-      if (e.mine) chip.append(el("button", { textContent: "✕", title: "Encerrar efeito", onclick: () => edit([e.id], (item) => (item.metadata[FX] = item.metadata[FX].filter((x) => x.id !== f.id))) }));
-      box.append(chip);
+      chip.append(el("button", { textContent: "✕", title: "Encerrar efeito", onclick: () => send({ type: "unfx", id: e.id, fx: f.id }) }));
+      body.append(chip);
     }
     return box;
   };
@@ -91,13 +80,12 @@ async function render() {
 
 OBR.onReady(async () => {
   gm = (await OBR.player.getRole()) === "GM";
-  me = OBR.player.id;
-  if (gm) document.querySelector("header").append(
+  document.querySelector("footer").append(
     el("button", { textContent: "◀", title: "Turno anterior", onclick: () => move(-1) }),
-    el("button", { textContent: "Próximo ▶", onclick: () => move(1) }),
-    el("button", { textContent: "Encerrar", title: "Limpa iniciativa e efeitos", onclick: (ev) => {
+    el("button", { id: "next", textContent: "Próximo turno ▶", onclick: () => move(1) }),
+    el("button", { textContent: "Encerrar", title: "Zera valores, efeitos e rodadas", onclick: (ev) => {
       const b = ev.target;
-      if (b.textContent === "Confirmar?") { reset(); b.textContent = "Encerrar"; }
+      if (b.textContent === "Confirmar?") { send({ type: "reset" }); b.textContent = "Encerrar"; }
       else { b.textContent = "Confirmar?"; setTimeout(() => (b.textContent = "Encerrar"), 3000); }
     } }));
   OBR.scene.items.onChange(render);

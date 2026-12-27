@@ -2,8 +2,18 @@
 <meta charset="utf-8">
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const { INIT, END } = await import(`./core.js?t=${Date.now()}`);
+const { INIT, END, CMD, run } = await import(`./core.js?t=${Date.now()}`);
 OBR.onReady(() => {
+  let queue = Promise.resolve();
+  OBR.broadcast.onMessage(CMD, (e) => {
+    queue = queue.then(async () => {
+      if ((await OBR.player.getRole()) !== "GM") return;
+      // com dois mestres, só um executa
+      const id = OBR.player.id;
+      if ((await OBR.party.getPlayers()).some((p) => p.role === "GM" && p.id < id)) return;
+      await run(OBR, e.data);
+    }).catch(console.error);
+  });
   OBR.broadcast.onMessage(END, (e) => OBR.notification.show(String(e.data), "WARNING"));
   const menu = (id, label, has, onClick) => OBR.contextMenu.create({
     id, icons: [{ icon: "/sit/icon.svg", label, filter: { every: [
