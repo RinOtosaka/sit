@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<script type="module">
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+const { INIT, END } = await import(`./core.js?t=${Date.now()}`);
+OBR.onReady(() => {
+  OBR.broadcast.onMessage(END, (e) => OBR.notification.show(String(e.data), "WARNING"));
+  const menu = (id, label, has, onClick) => OBR.contextMenu.create({
+    id, icons: [{ icon: "/sit/icon.svg", label, filter: { every: [
+      { key: "type", value: "IMAGE" },
+      { key: ["metadata", INIT], value: undefined, operator: has ? "!=" : "==" },
+    ] } }], onClick,
+  });
+  menu("com.exemplo.sit/add", "Adicionar à iniciativa", false, async (ctx) => {
+    await OBR.scene.items.updateItems(ctx.items, (items) => {
+      for (const item of items) {
+        const des = Number(item.metadata["com.exemplo.ficha/sheet"]?.scores?.des ?? 10);
+        item.metadata[INIT] = { value: 0, mod: Math.floor((des - 10) / 2), tie: 0 };
+      }
+    });
+    await OBR.action.open(); // para digitar o valor
+  });
+  menu("com.exemplo.sit/remove", "Tirar da iniciativa", true, (ctx) =>
+    OBR.scene.items.updateItems(ctx.items, (items) => { for (const item of items) delete item.metadata[INIT]; }));
+});
+</script>

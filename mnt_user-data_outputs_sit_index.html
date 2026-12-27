@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; padding:10px; font:13px Inter,system-ui,sans-serif; background:#16161c; color:#ececf2; }
+  input,button { font:inherit; color:inherit; background:#14151b; border:1px solid #2e303c; border-radius:7px; padding:4px 8px; }
+  button { cursor:pointer; }
+  header { display:flex; gap:6px; align-items:center; margin-bottom:8px; } header b { flex:1; font-size:17px; }
+  .card { background:#1d1e27; border:1px solid #2e303c; border-radius:8px; padding:6px; margin-bottom:6px; }
+  .card.on { border-color:#9d8cff; background:#2d2950; }
+  .line { display:flex; gap:6px; align-items:center; } .line span { flex:1; font-weight:700; overflow:hidden; text-overflow:ellipsis; }
+  input { width:34px; text-align:center; }
+  small { color:#8b8da0; }
+  .fx { display:inline-block; margin:5px 4px 0 0; padding:1px 4px 1px 8px; border:1px solid #9d8cff; border-radius:10px; font-size:12px; }
+  .fx button { border:0; background:none; padding:0 4px; }
+</style>
+<header><b id="round"></b></header>
+<div id="list"></div>
+<script type="module">
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+const { INIT, FX, STATE, END, compare, tied, step } = await import(`./core.js?t=${Date.now()}`);
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+let gm = false, me = "";
+
+const read = async () => {
+  const items = await OBR.scene.items.getItems((i) => i.metadata[INIT] || i.metadata[FX]?.length);
+  const all = items.map((i) => ({ ...i.metadata[INIT], id: i.id, name: i.metadata["com.exemplo.ficha/sheet"]?.name || i.text?.plainText || i.name,
+    inList: !!i.metadata[INIT], fx: i.metadata[FX] ?? [], hidden: !i.visible || !!i.metadata[INIT]?.secret,
+    mine: gm || i.createdUserId === me || i.metadata["com.exemplo.ficha/sheet"]?.owner === me }));
+  const state = (await OBR.scene.getMetadata())[STATE] ?? { round: 1, turn: null, pos: 0 };
+  return { all, list: all.filter((e) => e.inList).sort(compare), state };
+};
+const edit = (ids, change) => OBR.scene.items.updateItems(ids, (items) => items.forEach(change));
+
+let busy = false; // evita passar dois turnos com clique duplo
+async function move(dir) {
+  if (busy) return;
+  busy = true;
+  try {
+    const { all, list, state } = await read();
+    const result = step(list, state, dir, all.filter((e) => !e.inList).map((e) => e.id));
+    if (!result) return;
+    const ended = [];
+    for (const [id, amount] of result.ticks) {
+      const entry = all.find((e) => e.id === id);
+      if (!entry?.fx.length) continue;
+      const fx = entry.fx.map((f) => ({ ...f, left: f.left + amount }));
+      fx.forEach((f) => amount < 0 && f.left === 0 && ended.push({ text: `${f.name} de ${entry.name} acabou!`, hidden: entry.hidden }));
+      await edit([id], (item) => (item.metadata[FX] = fx));
+    }
+    await OBR.scene.setMetadata({ [STATE]: result.state });
+    for (const e of ended) await OBR.broadcast.sendMessage(END, e.text, { destination: e.hidden ? "LOCAL" : "ALL" });
+  } finally { busy = false; }
+}
+
+async function reset() {
+  const { all } = await read();
+  if (all.length) await edit(all.map((e) => e.id), (item) => { delete item.metadata[INIT]; delete item.metadata[FX]; });
+  await OBR.scene.setMetadata({ [STATE]: undefined });
+}
+
+async function render() {
+  if (!(await OBR.scene.isReady())) return $("list").replaceChildren("Abra uma cena.");
+  if (document.activeElement?.matches("input")) return; // redesenha quando sair do campo
+  const { all, list, state } = await read();
+  $("round").textContent = state.turn ? `Rodada ${state.round}` : "Preparação";
+  const card = (e) => {
+    const number = (field, label) => el("input", { value: e[field], title: label, ariaLabel: label, disabled: !e.mine,
+      onchange: (ev) => { ev.target.blur(); edit([e.id], (item) => (item.metadata[INIT] = { ...item.metadata[INIT], [field]: Number(ev.target.value) || 0, tie: 0 })); } });
+    const group = e.inList ? tied(list, e) : [];
+    const line = el("div", { className: "line" }, el("span", { textContent: e.name }));
+    if (group.length > 1 && gm) line.append(el("button", { textContent: "🎲 Desempatar", onclick: () => {
+      const rolls = new Map(group.map((g) => [g.id, 1 + Math.floor(Math.random() * 20)]));
+      edit([...rolls.keys()], (item) => (item.metadata[INIT] = { ...item.metadata[INIT], tie: rolls.get(item.id) }));
+    } }));
+    if (e.tie) line.append(el("small", { textContent: `🎲${e.tie}` }));
+    if (e.inList) line.append(el("small", { textContent: "Inic." }), number("value", "Iniciativa"), el("small", { textContent: "Mod." }), number("mod", "Modificador"));
+    const box = el("div", { className: `card${state.turn === e.id ? " on" : ""}` }, line);
+    for (const f of e.fx.filter((f) => f.left > 0)) {
+      const chip = el("span", { className: "fx", textContent: `${f.name}: ${Math.min(f.left, f.total)} rod.` });
+      if (e.mine) chip.append(el("button", { textContent: "✕", title: "Encerrar efeito", onclick: () => edit([e.id], (item) => (item.metadata[FX] = item.metadata[FX].filter((x) => x.id !== f.id))) }));
+      box.append(chip);
+    }
+    return box;
+  };
+  const shown = [...list, ...all.filter((e) => !e.inList && e.fx.some((f) => f.left > 0))].filter((e) => gm || !e.hidden);
+  $("list").replaceChildren(...shown.map(card));
+  if (!shown.length) $("list").append("Clique com o botão direito num token e escolha “Adicionar à iniciativa”.");
+}
+
+OBR.onReady(async () => {
+  gm = (await OBR.player.getRole()) === "GM";
+  me = OBR.player.id;
+  if (gm) document.querySelector("header").append(
+    el("button", { textContent: "◀", title: "Turno anterior", onclick: () => move(-1) }),
+    el("button", { textContent: "Próximo ▶", onclick: () => move(1) }),
+    el("button", { textContent: "Encerrar", title: "Limpa iniciativa e efeitos", onclick: (ev) => {
+      const b = ev.target;
+      if (b.textContent === "Confirmar?") { reset(); b.textContent = "Encerrar"; }
+      else { b.textContent = "Confirmar?"; setTimeout(() => (b.textContent = "Encerrar"), 3000); }
+    } }));
+  OBR.scene.items.onChange(render);
+  OBR.scene.onMetadataChange(render);
+  OBR.scene.onReadyChange(render);
+  document.addEventListener("focusout", () => setTimeout(render, 100));
+  render();
+});
+</script>

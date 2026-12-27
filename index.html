@@ -1,0 +1,1129 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: dark; --bg:#16161c; --card:#1d1e27; --line:#2e303c; --dim:#8b8da0; --txt:#ececf2; --acc:#9d8cff; --sel:#2d2950; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; font:13px Inter,system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  main { flex:1; min-height:0; overflow-y:auto; padding:10px; }
+  input,select,button,textarea { font:inherit; color:var(--txt); background:#14151b; border:1px solid var(--line); border-radius:7px; padding:5px 9px; }
+  button { cursor:pointer; } button:disabled { cursor:default; opacity:.5; }
+  input[type=checkbox] { width:13px; height:13px; margin:0; accent-color:var(--acc); }
+  input[type=range] { flex:1; min-width:0; padding:0; border:0; background:none; accent-color:var(--acc); }
+  input[type=number] { text-align:center; -moz-appearance:textfield; appearance:textfield; padding:2px; }
+  input::-webkit-inner-spin-button { display:none; }
+  h3 { margin:14px 0 6px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; }
+  #name { flex:1; min-width:0; font-size:17px; font-weight:700; border-color:transparent; background:none; padding-left:3px; }
+  #level { width:40px; }
+  .stats { display:grid; grid-template-columns:1.7fr 1fr 1fr 1fr; gap:6px; }
+  .stats > div { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:4px; text-align:center; }
+  .stats small { display:block; font-size:10px; color:var(--dim); text-transform:uppercase; }
+  .stats input, .stats b { font-size:17px; font-weight:700; border:0; background:none; }
+  .stats input { width:40%; } #ac { width:100%; }
+  .bar { height:4px; margin:6px 0 8px; border-radius:2px; background:var(--line); overflow:hidden; }
+  .bar i { display:block; height:100%; }
+  .seg { flex:1; display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { flex:1; border:0; border-radius:0; background:none; color:var(--dim); padding:6px 2px; }
+  .seg button.on { background:var(--sel); color:var(--txt); }
+  nav { display:flex; border-bottom:1px solid var(--line); }
+  nav button { flex:1; background:none; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--dim); padding:7px; }
+  nav button.on { color:var(--txt); border-color:var(--acc); }
+  .card, #abilities > div, details.box { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px; margin-bottom:6px; }
+  .act { display:flex; flex-wrap:wrap; gap:4px; } .act b { width:100%; }
+  summary { cursor:pointer; color:var(--dim); font-size:11px; }
+  .card summary { margin-top:6px; }
+  .card input { width:100%; margin:4px 0 0; } .card details button { margin-top:4px; }
+  #addAction { width:100%; border-style:dashed; background:none; color:var(--dim); }
+  #dice { flex:1; min-width:0; }
+  .death { display:flex; align-items:center; gap:5px; margin-bottom:6px; color:var(--dim); }
+  .death > span:first-child { width:60px; }
+  .death input { appearance:none; width:15px; height:15px; margin-right:1px; border:1px solid var(--dim); border-radius:50%; vertical-align:middle; }
+  .death input:checked { background:var(--acc); border-color:var(--acc); }
+  #abilities { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  #abilities > div { display:flex; flex-direction:column; align-items:center; gap:4px; margin:0; padding:5px; font-size:11px; color:var(--dim); }
+  #abilities input[type=number] { width:100%; border:0; background:none; font-size:13px; }
+  #abilities .mod { width:100%; font-size:18px; font-weight:700; }
+  #abilities .salv { display:flex; align-items:center; gap:4px; width:100%; }
+  #abilities .salv button { flex:1; min-width:0; padding:3px 0; font-size:11px; }
+  .skill { display:flex; gap:4px; margin-bottom:3px; }
+  .skill button { flex:1; text-align:left; }
+  .backup { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin-top:6px; }
+  .backup select { flex:1; min-width:0; }
+  .backup textarea { width:100%; font:11px monospace; }
+  .res { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  .res b { flex:1; min-width:0; } .owl { font-size:10px; color:var(--acc); }
+  .slot { display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin-bottom:6px; }
+  .slot > span:first-child { width:26px; color:var(--dim); }
+  .slot input { width:16px; height:16px; }
+  #slotMax { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin:6px 0; }
+  #slotMax input { width:44px; }
+  #addResource { width:100%; border-style:dashed; background:none; color:var(--dim); }
+  #dcBonus, #atkBonus { width:48px; }
+  .stats label { display:block; font-size:10px; color:#6fc3ff; }
+  .stats #hptemp { width:36px; font-size:12px; color:#6fc3ff; }
+  nav button { padding:7px 2px; }
+  .lore { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; }
+  .lore label { display:flex; flex-direction:column; gap:2px; font-size:11px; color:var(--dim); min-width:0; }
+  .lore input { width:100%; } .lore .wide { grid-column:1/-1; }
+  .lore textarea { width:100%; resize:vertical; }
+  #hdEdit { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; align-items:center; margin:6px 0; }
+  #hdEdit input { width:100%; }
+  footer { border-top:1px solid var(--line); padding:5px 10px; }
+  footer summary { font-weight:700; text-transform:uppercase; }
+  #log { max-height:84px; overflow-y:auto; font-size:12px; color:var(--dim); }
+  #log div { padding:3px 0; border-bottom:1px solid var(--line); }
+  #log div:first-child { color:var(--txt); }
+</style>
+<main>
+<div id="msg">Carregando...</div>
+<div id="sheet"></div>
+</main>
+<footer><details open><summary>Últimas rolagens</summary><div id="log"></div></details></footer>
+<template id="tpl">
+<div class="row"><input id="name" placeholder="Nome do personagem"><label>Nível <input id="level" type="number" min="1" max="20"></label></div>
+<div class="stats">
+  <div><small>HP</small><input id="hp" type="number" min="0" aria-label="HP atual">/<input id="hpmax" type="number" min="0" aria-label="HP máximo"><label>+ <input id="hptemp" type="number" min="0" aria-label="HP temporário"> temp.</label></div>
+  <div><small>CA</small><input id="ac" type="number" aria-label="CA"></div>
+  <div><small>Prof.</small><b id="prof"></b></div>
+  <div><small>Perc.</small><b id="perc" title="Percepção passiva"></b></div>
+</div>
+<div class="bar"><i id="hpbar"></i></div>
+<div class="row">
+  <div class="seg" id="mode"><button data-mode="">Normal</button><button data-mode="adv">Vantagem</button><button data-mode="dis">Desvant.</button></div>
+  <button id="init"></button>
+</div>
+<label class="row gm"><input id="secret" type="checkbox"> Rolagem secreta</label>
+<label class="row"><input id="inspiration" type="checkbox"> Inspiração</label>
+<label class="row">Volume dos efeitos <input id="vol" type="range" min="0" max="100"></label>
+<nav><button data-tab="combat">Combate</button><button data-tab="res">Recursos</button><button data-tab="tests">Testes</button><button data-tab="lore">Lore</button><button data-tab="info">Ficha</button></nav>
+<section data-pane="combat">
+  <h3>Ataques e magias</h3>
+  <div id="actions"></div>
+  <button id="addAction">+ Adicionar</button>
+  <h3>Outros dados</h3>
+  <div class="row"><input id="dice" placeholder="ex.: 1d8+3"><button id="rollDice">Rolar</button></div>
+  <h3>Resistência contra a morte</h3>
+  <div class="death"><span>Sucessos</span><span id="death-success"></span></div>
+  <div class="death"><span>Falhas</span><span id="death-fail"></span></div>
+  <button id="rollDeath">Rolar resistência contra a morte</button>
+</section>
+<section data-pane="res">
+  <div class="row" style="margin-top:10px"><button id="shortRest">Descanso curto</button><button id="longRest">Descanso longo</button></div>
+  <h3>Dados de vida · descanso curto</h3>
+  <div id="hdRows"></div>
+  <details class="box"><summary>Editar dados de vida (multiclasse)</summary><div id="hdEdit"></div><small id="hdSum"></small></details>
+  <h3>Habilidades</h3>
+  <div id="resources"></div>
+  <button id="addResource">+ Adicionar habilidade</button>
+<label class="row" style="margin-top:14px"><input id="caster" type="checkbox"> O personagem é conjurador</label>
+  <div id="casterBox">
+  <h3>Espaços de magia · marcados = disponíveis</h3>
+  <div id="slots"></div>
+  <details class="box" id="slotBox"><summary>Editar espaços</summary><div id="slotMax"></div><button id="wizard">Preencher como mago (pelo nível)</button></details>
+  <h3>Conjuração</h3>
+  <div class="row"><select id="castAbility" aria-label="Atributo de conjuração"><option value="">Atributo de conjuração</option><option value="int">Inteligência</option><option value="sab">Sabedoria</option><option value="car">Carisma</option></select></div>
+  <div class="row"><span>CD das magias <b id="spellDc"></b></span><label>Extra <input id="dcBonus" type="number"></label></div>
+  <div class="row"><span>Ataque mágico <b id="spellAtk"></b></span><label>Extra <input id="atkBonus" type="number"></label></div>
+  <div class="row"><input id="castNote" placeholder="Origem dos extras (ex.: varinha +1)" style="width:100%"></div>
+  </div>
+</section>
+<section data-pane="tests">
+  <h3>Atributos · ☑ salvaguarda proficiente</h3>
+  <div id="abilities"></div>
+  <h3>Perícias · P proficiente · E especialista</h3>
+  <div id="skills"></div>
+</section>
+<section data-pane="lore"><div id="lore" style="margin-top:10px"></div></section>
+<section data-pane="info">
+  <div class="row" style="margin-top:10px">
+    <label><input id="hidden" type="checkbox"> Ocultar ficha</label>
+    <label class="gm">Dono <select id="owner"></select></label>
+  </div>
+  <div id="backup"></div>
+</section>
+</template>
+<script type="module">
+// o ?t= impede que o navegador use uma cópia antiga do sons.js
+const { SONS, volume } = await import(`./sons.js?t=${Date.now()}`);
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+
+const ABILITIES = { for: "Força", des: "Destreza", con: "Constituição", int: "Inteligência", sab: "Sabedoria", car: "Carisma" };
+const SKILLS = [["Acrobacia","des"],["Adestrar Animais","sab"],["Arcanismo","int"],["Atletismo","for"],["Atuação","car"],["Enganação","car"],["Furtividade","des"],["História","int"],["Intimidação","car"],["Intuição","sab"],["Investigação","int"],["Medicina","sab"],["Natureza","int"],["Percepção","sab"],["Persuasão","car"],["Prestidigitação","des"],["Religião","int"],["Sobrevivência","sab"]];
+const $ = (id) => document.getElementById(id);
+const sign = (n) => (n >= 0 ? `+${n}` : `${n}`);
+const die = (sides) => 1 + Math.floor(Math.random() * sides);
+const KEY = "com.exemplo.ficha/sheet";
+const blank = () => ({ name: "", level: 1, hp: 10, hpmax: 10, ac: 10, scores: {}, saves: {}, skills: {}, actions: [], resources: [], slots: {}, hd: {}, hptemp: 0, inspiration: false, lore: {}, casting: { ability: "", dc: 0, atk: 0, note: "" }, death: { success: 0, fail: 0 }, hidden: false, owner: "" });
+const HP_KEY = "com.owl-trackers/trackers";
+// Número do Owl Trackers chamado CA (ou AC)
+const isAc = (t) => ["ca", "ac"].includes(t.name?.trim().toLowerCase());
+const acTracker = (list) => (Array.isArray(list) ? list.find(isAc) ?? null : null);
+// Barra de vida do Owl Trackers: só a barra chamada HP
+function hpBar(list) {
+  if (!Array.isArray(list)) return null;
+  return list.find((t) => t.variant === "value-max" && t.name?.trim().toLowerCase() === "hp") ?? null;
+}
+// Ligação por nome: ignora maiúsculas e acentos. Vale para Number ou Bar do Owl Trackers
+const norm = (v) => String(v ?? "").normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+function linked(list, name) {
+  const key = norm(name);
+  if (!Array.isArray(list) || !key || ["hp", "ca", "ac"].includes(key)) return null;
+  return list.find((t) => ["value", "value-max"].includes(t.variant) && norm(t.name) === key) ?? null;
+}
+const slotName = (level) => `Magia ${level}`;
+// o que vem do Owl vale sobre o que está salvo na ficha
+function pull(entry, t) {
+  if (!t) return;
+  if (t.variant === "value-max") entry.max = Math.max(0, Number(t.max) || 0);
+  entry.current = Math.max(0, Number(t.value) || 0);
+  if (entry.max) entry.current = Math.min(entry.current, entry.max);
+}
+function push(entry, t) {
+  if (!t) return;
+  t.value = entry.current;
+  if (t.variant === "value-max") t.max = entry.max;
+}
+// Conjurador completo (PHB 2014): espaços de 1º a 9º por nível
+const WIZARD = ["2","3","42","43","432","433","4331","4332","43331","43332","433321","433321","4333211","4333211","43332111","43332111","433321111","433331111","433332111","433332211"];
+let owl = []; // trackers do token mostrado
+let slotsOpen = false;
+// magias conjuradas e ainda não resolvidas (sobrevive ao redesenho da ficha)
+const casts = new Map();
+let tokenId = "";
+const openActions = new Set();
+const clone = (v) => JSON.parse(JSON.stringify(v));
+let sheet, save, isGM, me, lastId = null, signature = "";
+let labels = []; // atualizam os bônus nos botões
+let backupOpen = true;
+let mode = "", tab = "combat", secret = false; // sobrevivem ao redesenho da ficha
+const SAVES_KEY = "ficha-saves"; // fichas salvas neste navegador
+
+const mod = (a) => Math.floor(((sheet.scores[a] ?? 10) - 10) / 2);
+// PHB 2014: ataque = proficiência + mod.; CD = 8 + o mesmo. "Extra" soma itens e outros livros.
+const spellBase = () => (sheet.casting.ability ? prof() + mod(sheet.casting.ability) : null);
+const spellAttack = () => (spellBase() === null ? null : spellBase() + sheet.casting.atk);
+const spellDc = () => (spellBase() === null ? null : 8 + spellBase() + sheet.casting.dc);
+const DICE = [6, 8, 10, 12];
+const level = () => Math.min(20, Math.max(1, Math.trunc(sheet.level) || 1));
+// Dados por tipo: { n: total, used: gastos }. Sem configuração, um só tipo que acompanha o nível.
+function hdData() {
+  const hd = sheet.hd ?? {};
+  if (hd.n) return { n: { ...hd.n }, used: { ...hd.used } };
+  const d = hd.die ?? 8; // fichas da versão anterior
+  return { n: { [d]: level() }, used: { [d]: hd.used ?? 0 } };
+}
+const hdLeft = (hd, d) => Math.max(0, (hd.n[d] ?? 0) - (hd.used[d] ?? 0));
+
+function renderHd() {
+  const hd = hdData();
+  let sum = 0;
+  const rows = [];
+  for (const d of DICE) {
+    const total = hd.n[d] ?? 0;
+    sum += total;
+    for (const [key, value] of [["n", total], ["used", hd.used[d] ?? 0]]) {
+      const input = $(`hd-${key}-${d}`);
+      if (input && input !== document.activeElement) input.value = value;
+    }
+    if (!total) continue;
+    const row = el("div", { className: "row" });
+    row.append(el("b", { textContent: `d${d}: ${hdLeft(hd, d)}/${total}` }),
+      el("button", { textContent: `Gastar 1 d${d}`, onclick: () => spendHitDie(d) }));
+    rows.push(row);
+  }
+  $("hdRows").replaceChildren(...rows);
+  $("hdSum").textContent = `Total: ${sum} dado(s) · nível ${level()}${sum === level() ? "" : " (confira: devem ser iguais)"}`;
+}
+
+const prof = () => 2 + Math.floor((Math.max(1, sheet.level) - 1) / 4);
+const saveBonus = (a) => mod(a) + (sheet.saves[a] ? prof() : 0);
+const skillBonus = ([name, a]) => mod(a) + prof() * (sheet.skills[name] ?? 0);
+
+// Cada ficha renderizada tem o próprio salvamento, preso ao seu token.
+// O Owl Trackers só é alterado quando o HP ou a CA foram editados na ficha.
+function saver(id, data) {
+  let timer, changed = {};
+  const schedule = (field) => {
+    if (field) changed[field] = true;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      write(id, data, changed);
+      changed = {};
+    }, 400);
+  };
+  schedule.cancel = () => clearTimeout(timer);
+  return schedule;
+}
+
+async function write(id, data, changed = {}) {
+  try {
+    await OBR.scene.items.updateItems([id], (items) => {
+      for (const item of items) {
+        item.metadata[KEY] = clone(data);
+        const bar = (changed.hp || changed.hptemp || changed.all) && hpBar(item.metadata[HP_KEY]);
+        if (bar) { const t = data.hptemp || 0; bar.value = data.hp + t; bar.max = data.hpmax + t; }
+        const ac = changed.ac && acTracker(item.metadata[HP_KEY]);
+        if (ac) ac.value = data.ac;
+        const trackers = item.metadata[HP_KEY];
+        for (const r of data.resources ?? []) if (changed.all || changed[`r:${r.id}`]) push(r, linked(trackers, r.name));
+        for (const [n, slot] of Object.entries(data.slots ?? {})) if (changed.all || changed[`s:${n}`]) push(slot, linked(trackers, slotName(n)));
+      }
+    });
+  } catch (error) {
+    console.error(error);
+    warn("Sem permissão para alterar este token. Peça ao mestre.");
+  }
+}
+
+// HP máximo nunca negativo; HP atual entre 0 e o máximo
+function clampHp(data) {
+  data.hpmax = Math.max(0, Number(data.hpmax) || 0);
+  data.hp = Math.min(Math.max(0, Number(data.hp) || 0), data.hpmax);
+  return data;
+}
+
+function update() {
+  labels.forEach(([node, text]) => (node.textContent = text()));
+  renderHd();
+  $("spellDc").textContent = spellDc() ?? "–";
+  $("spellAtk").textContent = spellAttack() === null ? "–" : sign(spellAttack());
+  $("prof").textContent = sign(prof());
+  $("perc").textContent = 10 + skillBonus(["Percepção", "sab"]);
+  const ratio = sheet.hpmax ? sheet.hp / sheet.hpmax : 0;
+  Object.assign($("hpbar").style, { width: `${ratio * 100}%`, background: ratio > 0.5 ? "#5ac98a" : ratio > 0.25 ? "#e0b64a" : "#e06262" });
+}
+
+// Avisos aparecem só para quem clicou e não entram no histórico
+function warn(text) {
+  return OBR.broadcast.sendMessage("com.exemplo.ficha/warn", text, { destination: "LOCAL" });
+}
+
+// [dados] + mod. = total
+function formatRoll(dice, bonus, total, minus = []) {
+  const parts = [];
+  if (dice.length) parts.push(`[${dice.join(", ")}]`);
+  if (minus.length) parts.push(`- [${minus.join(", ")}]`);
+  parts.push(`${bonus < 0 ? "-" : "+"} ${Math.abs(bonus)}`);
+  return `${parts.join(" ")} = ${total}`;
+}
+
+async function send(text) {
+  const message = `${sheet.name || "Personagem"} · ${text}`;
+  // rolagem secreta: notificação e histórico só para o mestre
+  const destination = isGM && secret ? "LOCAL" : "ALL";
+  await OBR.broadcast.sendMessage("com.exemplo.ficha/roll", message, { destination });
+}
+
+// Liga com a extensão de iniciativa (SIT), gravando no token
+async function toToken(change) {
+  try {
+    await OBR.scene.items.updateItems([tokenId], (items) => items.forEach(change));
+  } catch (error) {
+    console.error(error);
+    warn("Sem permissão para alterar este token. Peça ao mestre.");
+  }
+}
+
+function rollInit() {
+  const bonus = mod("des"), value = d20("Iniciativa", bonus), hide = isGM && secret;
+  toToken((item) => (item.metadata["com.exemplo.sit/init"] = { value, mod: bonus, tie: 0, secret: hide }));
+}
+
+function d20(label, bonus) {
+  const rolls = mode ? [die(20), die(20)] : [die(20)];
+  const value = mode === "dis" ? Math.min(...rolls) : Math.max(...rolls);
+  const tag = mode === "adv" ? " (vantagem)" : mode === "dis" ? " (desvantagem)" : "";
+  const nat = value === 20 ? " · 20 natural!" : value === 1 ? " · 1 natural" : "";
+  send(`${label}${tag}: ${formatRoll(rolls, bonus, value + bonus)}${nat}`);
+  return value + bonus;
+}
+
+function showDeathMarks() {
+  for (const kind of ["success", "fail"]) {
+    [...$(`death-${kind}`).children].forEach((box, i) => (box.checked = i < sheet.death[kind]));
+  }
+}
+
+// D&D 5e 2014: 10+ é sucesso, 1 natural são duas falhas, 20 natural recupera 1 HP
+function deathSave() {
+  if (sheet.hp > 0) return warn("Só se rola resistência contra a morte com 0 HP.");
+  if (sheet.death.fail >= 3) return warn("O personagem já tem 3 falhas.");
+  if (sheet.death.success >= 3) return warn("O personagem já está estável.");
+  const rolls = mode ? [die(20), die(20)] : [die(20)];
+  const value = mode === "dis" ? Math.min(...rolls) : Math.max(...rolls);
+  const tag = mode === "adv" ? " (vantagem)" : mode === "dis" ? " (desvantagem)" : "";
+  let outcome, regained = false;
+  if (value === 20 && sheet.hpmax > 0) {
+    regained = true;
+    sheet.hp = 1;
+    sheet.death = { success: 0, fail: 0 };
+    $("hp").value = 1;
+    update();
+    outcome = "20 natural! Recupera 1 HP";
+  } else {
+    const kind = value >= 10 ? "success" : "fail";
+    const total = Math.min(3, sheet.death[kind] + (value === 1 ? 2 : 1));
+    sheet.death = { ...sheet.death, [kind]: total };
+    outcome = value === 1 ? "1 natural, duas falhas" : kind === "success" ? "sucesso" : "falha";
+    outcome += ` (${total}/3)`;
+    if (total === 3) outcome += kind === "success" ? " · estável" : " · morreu";
+  }
+  showDeathMarks();
+  save(regained ? "hp" : undefined);
+  send(`Resistência contra a morte${tag}: ${formatRoll(rolls, 0, value)} · ${outcome}`);
+}
+
+// Aceita somas como 1d8+2d6+3. No crítico, dobra a quantidade de dados.
+// Com vantagem ou desvantagem, cada grupo somado rola ao menos 2 dados e vale só o maior ou o menor
+// (no crítico, duas vezes). Dados subtraídos são sempre somados entre si.
+function rollDice(expression, crit = false, mode = "") {
+  const text = String(expression).replace(/\s/g, "").toLowerCase();
+  if (!/^(\d{0,2}d\d{1,3}|\d{1,3})([+-](\d{0,2}d\d{1,3}|\d{1,3}))*$/.test(text)) return null;
+  let total = 0, bonus = 0;
+  const rolls = [], minus = [];
+  for (const [, op, count, sides, flat] of text.matchAll(/([+-]?)(?:(\d*)d(\d+)|(\d+))/g)) {
+    const factor = op === "-" ? -1 : 1;
+    if (flat) { bonus += factor * Number(flat); total += factor * Number(flat); continue; }
+    const pick = factor > 0 && Number(count || 1) > 0 ? mode : "";
+    const amount = pick ? Math.max(2, Number(count || 1)) : Number(count || 1);
+    for (let time = 0; time < (crit ? 2 : 1); time++) {
+      const values = Array.from({ length: amount }, () => die(Number(sides)));
+      (factor < 0 ? minus : rolls).push(...values);
+      if (pick) total += pick === "dis" ? Math.min(...values) : Math.max(...values);
+      else total += factor * values.reduce((sum, value) => sum + value, 0);
+    }
+  }
+  return { total, rolls, minus, bonus };
+}
+
+function announceDice(label, expression, crit, type) {
+  const r = rollDice(expression, crit, mode);
+  if (!r) { warn("Use o formato 2d6+3."); return false; }
+  const tag = mode === "adv" ? " (vantagem)" : mode === "dis" ? " (desvantagem)" : "";
+  if (SONS[type]) OBR.broadcast.sendMessage("com.exemplo.ficha/som", { type, crit: !!crit }, { destination: isGM && secret ? "LOCAL" : "ALL" }).catch(console.error);
+  send(`${label}${crit ? " (crítico)" : ""}${tag}: ${formatRoll(r.rolls, r.bonus, r.total, r.minus)}`);
+  return true;
+}
+
+function renderActions() {
+  $("actions").replaceChildren(...sheet.actions.map((action) => {
+    const key = `${tokenId}:${action.id}`;
+    const state = casts.get(key); // o que ainda pode ser rolado desta conjuração
+    const hits = () => Math.min(20, Math.max(1, Math.trunc(Number(action.hits)) || 1));
+    const attack = () => {
+      const text = action.bonus.trim();
+      // magia sem bônus escrito (ou com "magia") usa o ataque mágico da ficha
+      const bonus = norm(text) === "magia" || (!text && action.slot) ? spellAttack() : text ? Number(text) : NaN;
+      if (bonus === null) return warn("Escolha o atributo de conjuração na aba Recursos.");
+      if (Number.isNaN(bonus)) return warn("Preencha o bônus de ataque com um número, como 5, ou com a palavra magia.");
+      if (action.slot) { casts.set(key, { ...state, atk: state.atk - 1 }); renderActions(); }
+      d20(`${action.name || "Ataque"} (ataque)`, bonus);
+    };
+    const damage = (crit) => {
+      if (!announceDice(action.name, action.dice, crit, action.type)) return;
+      if (!action.slot) return;
+      // cada rolagem de dano gasta um dos ataques; no último, encerra a conjuração
+      if (state.dmg > 1) casts.set(key, { ...state, dmg: state.dmg - 1 });
+      else casts.delete(key);
+      renderActions();
+    };
+    const title = el("b", { textContent: action.name || "Sem nome" });
+    const buttons = el("div", { className: "act" });
+    const hit = !action.slot || Boolean(state), atk = !action.slot || state?.atk > 0;
+    const tip = action.slot ? "Conjure a magia primeiro" : "";
+    buttons.append(title,
+      el("button", { textContent: state && hits() > 1 ? `Atacar (${state.atk})` : "Atacar", onclick: attack, disabled: !atk, title: atk ? "" : tip }),
+      el("button", { textContent: state && hits() > 1 ? `Dano/Cura (${state.dmg})` : "Dano/Cura", onclick: () => damage(false), disabled: !hit, title: hit ? "" : tip }),
+      el("button", { textContent: "Crítico", onclick: () => damage(true), disabled: !hit, title: hit ? "" : tip }),
+      el("button", action.slot
+        ? { textContent: `Conjurar (${action.slot}º)`, onclick: () => { if (cast(action.name, action.slot, action.note)) { casts.set(key, { atk: hits(), dmg: hits() }); renderActions(); } } }
+        : { textContent: "Anunciar", onclick: () => send(`usa ${action.name}${action.note ? `: ${action.note}` : ""}`) }));
+    const box = el("details", { open: openActions.has(action.id) });
+    box.ontoggle = () => (box.open ? openActions.add(action.id) : openActions.delete(action.id));
+    box.append(el("summary", { textContent: "Editar" }));
+    for (const [field, placeholder] of [["name", "Nome (ex.: Espada longa, Bola de Fogo)"], ["bonus", "Bônus de ataque (ex.: 5)"], ["dice", "Dano ou cura (ex.: 8d6)"], ["note", "Notas (ex.: CD 14 Des, alcance 45 m)"]]) {
+      const input = el("input", { value: action[field], placeholder });
+      input.oninput = () => {
+        action[field] = input.value;
+        title.textContent = action.name || "Sem nome";
+        save();
+      };
+      box.append(input);
+    }
+    const select = el("select", { ariaLabel: "Tipo de dano (define o som)" });
+    select.append(el("option", { value: "", textContent: "Tipo de dano: sem som" }),
+      ...Object.entries(SONS).map(([value, [textContent]]) => el("option", { value, textContent })));
+    select.value = action.type ?? "";
+    select.onchange = () => { action.type = select.value; save(); };
+    box.append(select, slotSelect(action, renderActions));
+    if (action.slot) {
+      const count = el("input", { type: "number", min: 1, max: 20, value: hits() });
+      count.oninput = () => { action.hits = Number(count.value); save(); };
+      count.onchange = () => { casts.delete(key); renderActions(); };
+      box.append(el("small", { textContent: "Número de ataques por conjuração" }), count);
+    }
+    box.append(el("button", { textContent: "Apagar", onclick: () => {
+      sheet.actions = sheet.actions.filter((a) => a !== action);
+      renderActions(); save();
+    } }));
+    const wrapper = el("div", { className: "card" });
+    wrapper.append(buttons, box);
+    return wrapper;
+  }));
+}
+
+function showHp() {
+  $("hp").value = sheet.hp;
+  showDeathMarks();
+  update();
+}
+
+// PHB 2014: dado de vida + mod. de Constituição (mínimo 0 por dado)
+function spendHitDie(d) {
+  const hd = hdData();
+  if (!hdLeft(hd, d)) return warn(`Sem dados de vida d${d} disponíveis.`);
+  if (sheet.hp >= sheet.hpmax) return warn("O HP já está no máximo.");
+  const roll = die(d), bonus = mod("con");
+  const gain = Math.max(0, roll + bonus);
+  hd.used[d] = (hd.n[d] ?? 0) - hdLeft(hd, d) + 1;
+  sheet.hd = hd;
+  if (gain && sheet.hp === 0) sheet.death = { success: 0, fail: 0 };
+  sheet.hp = Math.min(sheet.hpmax, sheet.hp + gain);
+  showHp();
+  save("hp");
+  send(`Dado de vida (d${d}): ${formatRoll([roll], bonus, gain)} de cura · HP ${sheet.hp}/${sheet.hpmax}`);
+}
+
+function slotSelect(item, changed) {
+  const select = el("select", { ariaLabel: "Espaço de magia gasto" });
+  select.append(new Option("Não gasta espaço de magia", 0));
+  for (let n = 1; n <= 9; n++) select.append(new Option(`Gasta espaço de ${n}º nível`, n));
+  select.value = item.slot || 0;
+  select.onchange = () => { item.slot = Number(select.value); save(); changed(); };
+  return select;
+}
+
+// gasta 1 espaço do nível; avisa e não faz nada se não houver
+function spendSlot(n) {
+  const slot = sheet.slots[n];
+  if (!slot?.current) { warn(`Sem espaços de magia de ${n}º nível.`); return false; }
+  slot.current--;
+  renderSlots();
+  save(`s:${n}`);
+  return true;
+}
+
+const cast = (name, n, note) => {
+  if (!spendSlot(n)) return false;
+  send(`conjura ${name || "magia"} (espaço de ${n}º nível, restam ${sheet.slots[n].current}/${sheet.slots[n].max})${note ? `: ${note}` : ""}`);
+  return true;
+};
+
+function renderSlots() {
+  const rows = [];
+  for (let n = 1; n <= 9; n++) {
+    const slot = sheet.slots[n];
+    if (!slot?.max) continue;
+    const row = el("div", { className: "slot" });
+    row.append(el("span", { textContent: `${n}º` }));
+    for (let i = 0; i < Math.min(slot.max, 20); i++) {
+      const box = el("input", { type: "checkbox", checked: i < slot.current, title: `${n}º nível` });
+      box.onchange = () => { slot.current = box.checked ? i + 1 : i; renderSlots(); save(`s:${n}`); };
+      row.append(box);
+    }
+    row.append(el("span", { textContent: `${slot.current}/${slot.max}` }));
+    if (linked(owl, slotName(n))) row.append(el("span", { className: "owl", textContent: "OWL" }));
+    rows.push(row);
+  }
+  $("slots").replaceChildren(...(rows.length ? rows : [el("small", { textContent: "Nenhum espaço configurado." })]));
+  renderResources(); // as habilidades mostram quantos espaços restam
+}
+
+function setSlot(n, max) {
+  const old = sheet.slots[n] ?? { max: 0, current: 0 };
+  const value = Math.min(20, Math.max(0, Math.trunc(max) || 0));
+  // mantém a quantidade já gasta
+  sheet.slots[n] = { max: value, current: Math.max(0, value - (old.max - old.current)) };
+  save(`s:${n}`);
+}
+
+// gasta o uso (ou o espaço) e, se houver dado, rola na mesma mensagem
+function useResource(r, set) {
+  const roll = r.dice?.trim() ? rollDice(r.dice, false, mode) : null;
+  if (r.dice?.trim() && !roll) return warn("Use o formato 2d6+3.");
+  let left = "";
+  if (r.slot) {
+    if (!spendSlot(r.slot)) return;
+    left = ` (espaço de ${r.slot}º nível, restam ${sheet.slots[r.slot].current})`;
+  } else if (r.max || !roll) {
+    if (r.current < 1) return warn("Sem usos restantes.");
+    set(r.current - 1);
+    left = ` (restam ${r.current}/${r.max})`;
+  }
+  if (roll && SONS[r.type]) OBR.broadcast.sendMessage("com.exemplo.ficha/som", { type: r.type }, { destination: isGM && secret ? "LOCAL" : "ALL" }).catch(console.error);
+  const result = roll ? `: ${formatRoll(roll.rolls, roll.bonus, roll.total, roll.minus)}` : "";
+  if (r.rounds) toToken((item) => {
+    const others = (item.metadata["com.exemplo.sit/fx"] ?? []).filter((f) => f.id !== r.id);
+    item.metadata["com.exemplo.sit/fx"] = [...others, { id: r.id, name: r.name || "Habilidade", total: r.rounds, left: r.rounds }];
+  });
+  send(`usa ${r.name || "habilidade"}${result}${left}${r.note ? ` · ${r.note}` : ""}`);
+}
+
+function renderResources() {
+  $("resources").replaceChildren(...sheet.resources.map((r) => {
+    const link = linked(owl, r.name);
+    const count = el("span");
+    const title = el("b", { textContent: r.name || "Sem nome" });
+    const show = () => (count.textContent = r.slot
+      ? `${r.slot}º: ${sheet.slots[r.slot]?.current ?? 0}/${sheet.slots[r.slot]?.max ?? 0}`
+      : r.max ? `${r.current}/${r.max}` : "sem limite");
+    const set = (value) => {
+      r.current = Math.max(0, r.max ? Math.min(value, r.max) : value);
+      show(); save(`r:${r.id}`);
+    };
+    const head = el("div", { className: "res" });
+    head.append(title, el("span", { className: "owl", textContent: link && !r.slot ? "OWL" : "" }), count,
+      el("button", { textContent: "Usar", onclick: () => useResource(r, set) }),
+      el("button", { textContent: "−", title: "Gastar sem anunciar", onclick: () => set(r.current - 1) }),
+      el("button", { textContent: "+", title: "Recuperar", onclick: () => set(r.current + 1) }));
+    if (r.slot) head.querySelectorAll("button:not(:first-of-type)").forEach((b) => b.remove());
+    show();
+    const box = el("details", { open: openActions.has(r.id) });
+    box.ontoggle = () => (box.open ? openActions.add(r.id) : openActions.delete(r.id));
+    const name = el("input", { value: r.name, placeholder: "Nome (igual ao do Owl para ligar)" });
+    name.oninput = () => { r.name = name.value; title.textContent = r.name || "Sem nome"; save(); };
+    name.onchange = () => setTimeout(refresh, 600); // puxa o valor do tracker recém-ligado
+    const max = el("input", { type: "number", min: 0, value: r.max, placeholder: "Usos máximos", ariaLabel: "Usos máximos" });
+    max.oninput = () => {
+      const value = Math.max(0, Math.trunc(Number(max.value)) || 0);
+      r.current = Math.max(0, value - (r.max - r.current));
+      r.max = value;
+      show(); save(`r:${r.id}`);
+    };
+    const rest = el("select", { ariaLabel: "Quando recupera" });
+    rest.append(new Option("Recupera no descanso curto ou longo", "short"), new Option("Recupera só no descanso longo", "long"), new Option("Não recupera com descanso", "none"));
+    rest.value = r.rest;
+    rest.onchange = () => { r.rest = rest.value; save(); };
+    const dice = el("input", { value: r.dice ?? "", placeholder: "Dado ao usar (ex.: 1d10+3), opcional" });
+    dice.oninput = () => { r.dice = dice.value; save(); };
+    const type = el("select", { ariaLabel: "Tipo (define o som)" });
+    type.append(new Option("Sem som", ""), ...Object.entries(SONS).map(([value, [text]]) => new Option(text, value)));
+    type.value = r.type ?? "";
+    type.onchange = () => { r.type = type.value; save(); };
+    const rounds = el("input", { type: "number", min: 0, value: r.rounds || "", placeholder: "0", ariaLabel: "Duração do efeito em rodadas" });
+    rounds.oninput = () => { r.rounds = Math.max(0, Math.trunc(Number(rounds.value)) || 0); save(); };
+    const note = el("input", { value: r.note, placeholder: "Notas" });
+    note.oninput = () => { r.note = note.value; save(); };
+    box.append(el("summary", { textContent: "Editar" }), name, slotSelect(r, renderResources), ...(r.slot ? [] : [el("small", { textContent: "Usos máximos (0 = sem limite, para habilidades com dado)" }), max, rest]), dice, type, note, el("small", { textContent: "Efeito na iniciativa: duração em rodadas (0 = não aparece; 1 minuto = 10)" }), rounds,
+      el("button", { textContent: "Apagar", onclick: () => {
+        sheet.resources = sheet.resources.filter((x) => x !== r);
+        renderResources(); save();
+      } }));
+    const card = el("div", { className: "card" });
+    card.append(head, box);
+    return card;
+  }));
+}
+
+function rest(long) {
+  if (long) {
+    if (sheet.hp < 1) return warn("Para o descanso longo é preciso ter ao menos 1 HP.");
+    sheet.hp = sheet.hpmax;
+    sheet.hptemp = 0; // HP temporário acaba no descanso longo
+    $("hptemp").value = 0;
+    save("hptemp");
+    sheet.death = { success: 0, fail: 0 };
+    // recupera metade do total de dados (mínimo 1), começando pelos maiores
+    const hd = hdData();
+    let back = Math.max(1, Math.floor(DICE.reduce((sum, d) => sum + (hd.n[d] ?? 0), 0) / 2));
+    for (const d of [...DICE].reverse()) {
+      const used = Math.min(hd.used[d] ?? 0, hd.n[d] ?? 0);
+      const now = Math.min(used, back);
+      hd.used[d] = used - now;
+      back -= now;
+    }
+    sheet.hd = hd;
+    showHp();
+    save("hp");
+  }
+  for (const r of sheet.resources) {
+    if (r.max && (r.rest === "short" || (long && r.rest === "long"))) { r.current = r.max; save(`r:${r.id}`); }
+  }
+  if (long) for (const [n, slot] of Object.entries(sheet.slots)) { slot.current = slot.max; save(`s:${n}`); }
+  renderResources(); renderSlots();
+  send(long ? "faz um descanso longo" : "faz um descanso curto");
+}
+
+function buildResources() {
+  const set = (field, value) => { sheet.casting = { ...sheet.casting, [field]: value }; update(); save(); };
+  for (const [id, field] of [["castAbility", "ability"], ["dcBonus", "dc"], ["atkBonus", "atk"], ["castNote", "note"]]) {
+    $(id).value = sheet.casting[field];
+    $(id).oninput = () => set(field, field === "dc" || field === "atk" ? Math.trunc(Number($(id).value)) || 0 : $(id).value);
+  }
+  for (const text of ["Dado", "Total", "Gastos"]) $("hdEdit").append(el("small", { textContent: text }));
+  for (const d of DICE) {
+    $("hdEdit").append(el("span", { textContent: `d${d}` }));
+    for (const key of ["n", "used"]) {
+      const input = el("input", { id: `hd-${key}-${d}`, type: "number", min: 0, max: 20, ariaLabel: `${key === "n" ? "Total" : "Gastos"} de d${d}` });
+      input.oninput = () => {
+        const hd = hdData();
+        hd[key][d] = Math.min(20, Math.max(0, Math.trunc(Number(input.value)) || 0));
+        sheet.hd = hd;
+        renderHd(); save();
+      };
+      $("hdEdit").append(input);
+    }
+  }
+  renderSlots();
+  renderResources();
+  const inputs = [];
+  for (let n = 1; n <= 9; n++) {
+    const input = el("input", { type: "number", min: 0, max: 20, value: sheet.slots[n]?.max ?? 0 });
+    input.oninput = () => { setSlot(n, Number(input.value)); renderSlots(); };
+    inputs.push(input);
+    const label = el("label", { textContent: `${n}º ` });
+    label.append(input);
+    $("slotMax").append(label);
+  }
+  $("slotBox").open = slotsOpen;
+  $("slotBox").ontoggle = () => (slotsOpen = $("slotBox").open);
+  $("wizard").onclick = () => {
+    if (!sheet.casting.ability) { $("castAbility").value = "int"; set("ability", "int"); }
+    // só define d6 se os dados ainda não foram configurados (não apaga multiclasse)
+    if (!sheet.hd.n) sheet.hd = { die: 6, used: sheet.hd.used ?? 0 };
+    renderHd();
+    const table = WIZARD[Math.min(20, Math.max(1, Math.trunc(sheet.level) || 1)) - 1];
+    inputs.forEach((input, i) => { input.value = Number(table[i] ?? 0); setSlot(i + 1, Number(input.value)); });
+    renderSlots();
+  };
+  // sem escolha salva, mostra se já houver atributo ou espaços
+  const caster = sheet.caster ?? Boolean(sheet.casting.ability || Object.values(sheet.slots).some((x) => x.max));
+  $("caster").checked = caster;
+  $("casterBox").hidden = !caster;
+  $("caster").onchange = () => { sheet.caster = $("caster").checked; $("casterBox").hidden = !sheet.caster; save(); };
+  $("addResource").onclick = () => {
+    const id = `r${Date.now()}`;
+    sheet.resources.push({ id, name: "", max: 1, current: 1, rest: "long", note: "" });
+    openActions.add(id);
+    renderResources(); save();
+  };
+  // dois cliques, para não descansar sem querer
+  for (const [id, long] of [["shortRest", false], ["longRest", true]]) {
+    const node = $(id), label = node.textContent;
+    let armed;
+    const reset = () => { armed = clearTimeout(armed); node.textContent = label; };
+    node.onclick = () => {
+      if (armed) { reset(); return rest(long); }
+      node.textContent = "Confirmar?";
+      armed = setTimeout(reset, 3000);
+    };
+  }
+}
+
+// [chave, rótulo, tipo]: "s" = linha curta, "t" = texto longo
+const LORE = [
+  ["Identidade", [["classe","Classe(s)"],["raca","Raça"],["antecedente","Antecedente"],["alinhamento","Alinhamento"],["jogador","Nome do jogador"],["xp","Pontos de experiência"],["deslocamento","Deslocamento"],["tamanho","Tamanho"]]],
+  ["Aparência", [["idade","Idade"],["altura","Altura"],["peso","Peso"],["olhos","Cor dos olhos"],["pele","Cor da pele"],["cabelo","Cor do cabelo"]]],
+  ["Personalidade", [["tracos","Traços de personalidade","t"],["ideais","Ideais","t"],["vinculos","Vínculos","t"],["fraquezas","Fraquezas","t"]]],
+  ["Características e proficiências", [["talentos","Características e talentos","t"],["talentosExtra","Características e talentos adicionais","t"],["proficiencias","Outras proficiências e idiomas","t"]]],
+  ["Equipamento e tesouros", [["equipamento","Equipamento","t"],["tesouros","Tesouros","t"]]],
+  ["História e notas", [["historia","História do personagem","t"],["aliados","Aliados e organizações","t"],["notas","Notas do personagem","t"]]],
+];
+const loreOpen = new Set(["Identidade"]);
+
+function buildLore() {
+  for (const [title, fields] of LORE) {
+    const box = el("details", { className: "box", open: loreOpen.has(title) });
+    box.ontoggle = () => (box.open ? loreOpen.add(title) : loreOpen.delete(title));
+    const grid = el("div", { className: "lore" });
+    for (const [key, text, type] of fields) {
+      const input = type === "t" ? el("textarea", { rows: 4, maxLength: 4000 }) : el("input", { maxLength: 100 });
+      input.value = sheet.lore[key] ?? "";
+      input.oninput = () => { sheet.lore = { ...sheet.lore, [key]: input.value }; save(); };
+      const label = el("label", { textContent: text, className: type === "t" ? "wide" : "" });
+      label.append(input);
+      grid.append(label);
+    }
+    box.append(el("summary", { textContent: title }), grid);
+    $("lore").append(box);
+  }
+  $("inspiration").checked = sheet.inspiration;
+  $("inspiration").onchange = () => { sheet.inspiration = $("inspiration").checked; save(); };
+  $("hptemp").value = sheet.hptemp;
+  $("hptemp").oninput = () => { sheet.hptemp = Math.max(0, Math.trunc(Number($("hptemp").value)) || 0); save("hptemp"); };
+}
+
+// Converte um save ou arquivo em uma ficha válida (sem dono nem "oculta", que são do token)
+function normalize(raw) {
+  const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  if (!isObject(raw) || !isObject(raw.scores) || !Array.isArray(raw.actions)) return null;
+  const number = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
+  const text = (v) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+  const base = blank();
+  const data = {
+    name: text(raw.name),
+    scores: raw.scores,
+    saves: isObject(raw.saves) ? raw.saves : {},
+    skills: isObject(raw.skills) ? raw.skills : {},
+    actions: raw.actions.filter(isObject).map((a, i) => ({
+      id: text(a.id) || `${Date.now()}-${i}`,
+      name: text(a.name), bonus: text(a.bonus), dice: text(a.dice), note: text(a.note), type: text(a.type), hits: Math.min(20, Math.max(1, Math.trunc(number(a.hits, 1)))), slot: Math.min(9, Math.max(0, Math.trunc(number(a.slot, 0)))),
+    })),
+  };
+  data.resources = (Array.isArray(raw.resources) ? raw.resources : []).filter(isObject).map((r, i) => ({
+    id: text(r.id) || `r${Date.now()}-${i}`, name: text(r.name), note: text(r.note), dice: text(r.dice), type: text(r.type),
+    slot: Math.min(9, Math.max(0, Math.trunc(number(r.slot, 0)))), max: Math.max(0, number(r.max, 0)), current: Math.max(0, number(r.current, 0)),
+    rounds: Math.max(0, Math.trunc(number(r.rounds, 0))),
+    rest: ["short", "long", "none"].includes(r.rest) ? r.rest : "long",
+  }));
+  data.slots = {};
+  for (let n = 1; n <= 9; n++) {
+    const slot = raw.slots?.[n];
+    if (isObject(slot)) data.slots[n] = { max: Math.max(0, number(slot.max, 0)), current: Math.max(0, number(slot.current, 0)) };
+  }
+  const count = (v) => Math.min(20, Math.max(0, Math.trunc(number(v, 0))));
+  const counts = (o) => Object.fromEntries([6, 8, 10, 12].map((d) => [d, count(o?.[d])]));
+  data.hd = isObject(raw.hd?.n) ? { n: counts(raw.hd.n), used: counts(raw.hd.used) }
+    : [6, 8, 10, 12].includes(Number(raw.hd?.die)) ? { die: Number(raw.hd.die), used: count(raw.hd.used) } : {};
+  const c = raw.casting ?? {};
+  data.casting = { ability: ["int", "sab", "car"].includes(c.ability) ? c.ability : "", dc: number(c.dc, 0), atk: number(c.atk, 0), note: text(c.note) };
+  data.inspiration = raw.inspiration === true;
+  data.hptemp = Math.max(0, number(raw.hptemp, 0));
+  data.lore = Object.fromEntries(LORE.flatMap(([, fields]) => fields).map(([key]) => [key, text(raw.lore?.[key]).slice(0, 4000)]));
+  if (typeof raw.caster === "boolean") data.caster = raw.caster;
+  const marks = (v) => Math.min(3, Math.max(0, Math.trunc(number(v, 0))));
+  data.death = { success: marks(raw.death?.success), fail: marks(raw.death?.fail) };
+  for (const key of ["level", "hp", "hpmax", "ac"]) data[key] = number(raw[key], base[key]);
+  return clampHp(data);
+}
+
+function readSaves() {
+  try { return JSON.parse(localStorage.getItem(SAVES_KEY)) ?? {}; } catch { return {}; }
+}
+
+function writeSaves(saves) {
+  try {
+    localStorage.setItem(SAVES_KEY, JSON.stringify(saves));
+    return true;
+  } catch { return false; }
+}
+
+// Painel de salvar/carregar. Sem "current" (token vazio), mostra só o carregamento.
+function backupPanel(current, load) {
+  const status = el("div", { className: "backup" });
+  const say = (text) => (status.textContent = text);
+  const row = (...nodes) => {
+    const node = el("div", { className: "backup" });
+    node.append(...nodes);
+    return node;
+  };
+  // Botão que exige um segundo clique (o iframe do Owlbear pode bloquear confirm())
+  const confirmButton = (label, ready, action) => {
+    let armed;
+    const node = el("button", { textContent: label });
+    const reset = () => { armed = clearTimeout(armed); node.textContent = label; };
+    node.onclick = () => {
+      if (!ready()) return say("Escolha uma ficha salva.");
+      if (armed) { reset(); return action(); }
+      node.textContent = "Confirmar?";
+      armed = setTimeout(reset, 3000);
+    };
+    return node;
+  };
+
+  const list = el("select");
+  const refresh = (selected = "") => {
+    const names = Object.keys(readSaves()).sort((a, b) => a.localeCompare(b));
+    list.replaceChildren(
+      new Option(names.length ? "Escolha uma ficha salva" : "Nenhuma ficha salva", ""),
+      ...names.map((n) => new Option(n, n)));
+    list.value = selected;
+  };
+  refresh();
+
+  const apply = (raw) => {
+    const data = normalize(raw);
+    if (!data) return say("Isso não é uma ficha válida.");
+    load(data);
+  };
+  const applyText = (text) => {
+    try { apply(JSON.parse(text)); } catch { say("Isso não é uma ficha válida."); }
+  };
+  const loadSaved = () => apply(readSaves()[list.value]);
+  const picked = () => list.value !== "";
+
+  const file = el("input", { type: "file", accept: ".json,application/json", hidden: true });
+  file.onchange = async () => {
+    const chosen = file.files[0];
+    if (!chosen) return;
+    if (chosen.size > 100000) return say("Arquivo grande demais para ser uma ficha.");
+    const text = await chosen.text();
+    file.value = "";
+    applyText(text);
+  };
+  const area = el("textarea", { rows: 3, placeholder: "Ou cole aqui o texto de uma ficha" });
+
+  const box = el("details", { open: backupOpen, className: "box" });
+  box.ontoggle = () => (backupOpen = box.open);
+  box.append(el("summary", { textContent: current ? "Salvar e carregar ficha" : "Carregar ficha" }));
+
+  if (current) {
+    const exported = () => JSON.stringify(normalize(current), null, 2);
+    box.append(row(
+      el("button", { textContent: "Salvar ficha", onclick: () => {
+        const name = current.name.trim();
+        if (!name) return say("Dê um nome ao personagem antes de salvar.");
+        const saves = readSaves();
+        const existed = Object.hasOwn(saves, name);
+        saves[name] = normalize(current);
+        if (!writeSaves(saves)) return say("O navegador não permitiu salvar. Use Baixar ou Copiar.");
+        refresh(name);
+        say(existed ? `"${name}" atualizada.` : `"${name}" salva.`);
+      } }),
+      el("button", { textContent: "Baixar arquivo", onclick: () => {
+        const url = URL.createObjectURL(new Blob([exported()], { type: "application/json" }));
+        const fileName = (current.name.trim() || "ficha").replace(/[\\/:*?"<>|]/g, "-");
+        el("a", { href: url, download: `${fileName}.json` }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        say("Se o download não começar, use Copiar texto.");
+      } }),
+      el("button", { textContent: "Copiar texto", onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(exported());
+          say("Texto da ficha copiado.");
+        } catch {
+          area.value = exported();
+          area.select();
+          say("Copie o texto selecionado (Ctrl+C).");
+        }
+      } })));
+  }
+
+  // Sobre uma ficha existente, carregar pede confirmação
+  const loadButton = current
+    ? confirmButton("Carregar", picked, loadSaved)
+    : el("button", { textContent: "Carregar", onclick: () => (picked() ? loadSaved() : say("Escolha uma ficha salva.")) });
+  box.append(
+    row(list, loadButton, confirmButton("Apagar", picked, () => {
+      const saves = readSaves();
+      delete saves[list.value];
+      writeSaves(saves);
+      refresh();
+      say("Ficha salva apagada.");
+    })),
+    row(el("button", { textContent: "Abrir arquivo", onclick: () => file.click() }), file),
+    row(area, el("button", { textContent: "Carregar texto", onclick: () => applyText(area.value) })),
+    status);
+  if (current) box.append(el("small", { textContent: "Carregar substitui a ficha deste token." }));
+  return box;
+}
+
+function el(tag, props = {}) {
+  return Object.assign(document.createElement(tag), props);
+}
+
+function button(text, onclick) {
+  const node = el("button", { onclick });
+  labels.push([node, text]);
+  return node;
+}
+
+function build(players) {
+  for (const id of ["name", "level", "ac"]) {
+    $(id).value = sheet[id];
+    $(id).oninput = () => {
+      sheet[id] = id === "name" ? $(id).value : Number($(id).value);
+      update();
+      save(id === "ac" ? "ac" : undefined);
+    };
+  }
+  // O HP é corrigido só ao terminar de digitar: "2" no meio de "25" não pode reduzir o HP atual
+  for (const id of ["hp", "hpmax"]) {
+    $(id).value = sheet[id];
+    $(id).onchange = () => {
+      const valid = $(id).value !== "";
+      $(id).blur(); // permite redesenhar quando os temporários absorverem o dano
+      if (valid) sheet[id] = Number($(id).value);
+      clampHp(sheet);
+      $("hp").value = sheet.hp;
+      $("hpmax").value = sheet.hpmax;
+      update();
+      if (valid) save("hp");
+    };
+  }
+  $("addAction").onclick = () => {
+    const id = `${Date.now()}`;
+    sheet.actions.push({ id, name: "", bonus: "", dice: "", note: "", type: "" });
+    openActions.add(id);
+    renderActions(); save();
+  };
+  renderActions();
+  buildResources();
+  buildLore();
+  // Marcar a caixa N preenche até N; desmarcar apaga dela em diante
+  for (const kind of ["success", "fail"]) {
+    const boxes = [0, 1, 2].map((i) => el("input", {
+      type: "checkbox",
+      checked: i < sheet.death[kind],
+      title: `${kind === "success" ? "Sucesso" : "Falha"} ${i + 1}`,
+    }));
+    boxes.forEach((box, i) => (box.onchange = () => {
+      sheet.death = { ...sheet.death, [kind]: box.checked ? i + 1 : i };
+      showDeathMarks();
+      save();
+    }));
+    $(`death-${kind}`).append(...boxes);
+  }
+  $("rollDeath").onclick = deathSave;
+  $("hidden").checked = sheet.hidden;
+  $("hidden").onchange = () => { sheet.hidden = $("hidden").checked; save(); };
+  $("owner").append(new Option("Só o mestre", ""), ...players.map((p) => new Option(p.name, p.id)));
+  if (sheet.owner && !players.some((p) => p.id === sheet.owner)) $("owner").append(new Option("Jogador desconectado", sheet.owner));
+  $("owner").value = sheet.owner;
+  $("owner").onchange = () => { sheet.owner = $("owner").value; save(); };
+  for (const [a, name] of Object.entries(ABILITIES)) {
+    const score = el("input", { type: "number", min: 1, max: 30, value: sheet.scores[a] ?? 10 });
+    score.oninput = () => { sheet.scores[a] = Number(score.value); update(); save(); };
+    const check = el("input", { type: "checkbox", checked: Boolean(sheet.saves[a]), title: "Proficiente na salvaguarda" });
+    check.onchange = () => { sheet.saves[a] = check.checked; update(); save(); };
+    const card = el("div");
+    const roll = button(() => sign(mod(a)), () => d20(`Teste de ${name}`, mod(a)));
+    roll.className = "mod";
+    const salv = el("div", { className: "salv" });
+    salv.append(check, button(() => `Salv. ${sign(saveBonus(a))}`, () => d20(`Salvaguarda de ${name}`, saveBonus(a))));
+    card.append(el("span", { textContent: name }), score, roll, salv);
+    $("abilities").append(card);
+  }
+  for (const skill of SKILLS) {
+    const [name, a] = skill;
+    const level = el("select");
+    level.append(new Option("–", 0), new Option("P", 1), new Option("E", 2));
+    level.value = sheet.skills[name] ?? 0;
+    level.onchange = () => { sheet.skills[name] = Number(level.value); update(); save(); };
+    const row = el("div", { className: "skill" });
+    row.append(level, button(() => `${sign(skillBonus(skill))}  ${name} (${a.toUpperCase()})`, () => d20(name, skillBonus(skill))));
+    $("skills").append(row);
+  }
+  labels.push([$("init"), () => `Iniciativa ${sign(mod("des"))}`]);
+  $("init").onclick = () => rollInit();
+  // controles de modo, rolagem secreta e abas
+  const pick = (selector, key, value) => document.querySelectorAll(selector).forEach((n) => n.classList.toggle("on", n.dataset[key] === value));
+  const showTab = () => {
+    pick("nav button", "tab", tab);
+    document.querySelectorAll("[data-pane]").forEach((n) => (n.hidden = n.dataset.pane !== tab));
+  };
+  document.querySelectorAll("nav button").forEach((n) => (n.onclick = () => { tab = n.dataset.tab; showTab(); }));
+  document.querySelectorAll("#mode button").forEach((n) => (n.onclick = () => { mode = n.dataset.mode; pick("#mode button", "mode", mode); }));
+  pick("#mode button", "mode", mode);
+  showTab();
+  $("secret").checked = secret;
+  $("secret").onchange = () => (secret = $("secret").checked);
+  $("rollDice").onclick = () => announceDice("Dados", $("dice").value);
+  $("vol").value = volume() * 100;
+  $("vol").onchange = () => { try { localStorage.setItem("ficha-volume", $("vol").value); } catch {} };
+  update();
+}
+
+function showLog() {
+  let log = [];
+  try { log = JSON.parse(localStorage.getItem("ficha-log") ?? "[]"); } catch {}
+  $("log").replaceChildren(...log.slice(0, 15).map((text) => el("div", { textContent: text })));
+}
+
+async function render() {
+  let item;
+  if (await OBR.scene.isReady()) {
+    const ids = await OBR.player.getSelection();
+    if (ids?.length === 1) lastId = ids[0];
+    if (lastId) [item] = await OBR.scene.items.getItems([lastId]);
+  }
+  const players = await OBR.party.getPlayers();
+  const self = { id: me, name: await OBR.player.getName() };
+  const data = item?.metadata[KEY];
+  const bar = hpBar(item?.metadata[HP_KEY]);
+  const ac = acTracker(item?.metadata[HP_KEY]);
+  const next = JSON.stringify([item?.id, item?.type, data, item?.metadata[HP_KEY], players.map((p) => [p.id, p.name])]);
+  if (next === signature) return;
+  // não redesenha enquanto a pessoa digita na ficha do mesmo token
+  const typing = document.activeElement?.matches("#sheet input:not([type=checkbox]), #sheet textarea, #msg textarea");
+  if (typing && signature.startsWith(`["${item?.id}"`)) return;
+  signature = next;
+  const scroll = document.querySelector("main").scrollTop;
+  labels = [];
+  $("sheet").replaceChildren();
+  $("msg").replaceChildren();
+
+  if (item?.type !== "IMAGE") return ($("msg").textContent = "Selecione um token no mapa.");
+  if (!data) {
+    const create = (base, changed) => {
+      document.activeElement?.blur();
+      write(item.id, { ...blank(), name: item.text?.plainText || item.name, ...base, owner: isGM ? "" : me }, changed);
+    };
+    $("msg").append(
+      el("button", { textContent: "Criar ficha neste token", onclick: () => create() }),
+      backupPanel(null, (loaded) => create(loaded, { hp: true, ac: true, all: true })));
+    return;
+  }
+  const mine = data.owner === me;
+  if (data.hidden && !isGM && !mine) return ($("msg").textContent = "Esta ficha está oculta.");
+
+  sheet = { ...blank(), ...clone(data) };
+  if (bar) Object.assign(sheet, { hp: bar.value - sheet.hptemp, hpmax: bar.max - sheet.hptemp });
+  if (ac) sheet.ac = Number(ac.value) || 0;
+  clampHp(sheet);
+  owl = item.metadata[HP_KEY] ?? [];
+  tokenId = item.id;
+  for (const r of sheet.resources) pull(r, linked(owl, r.name));
+  for (let n = 1; n <= 9; n++) {
+    const t = linked(owl, slotName(n));
+    // uma Bar no Owl já cria o espaço na ficha
+    if (t && (sheet.slots[n] || t.variant === "value-max")) pull((sheet.slots[n] ??= { max: 0, current: 0 }), t);
+  }
+  save = saver(item.id, sheet);
+  $("sheet").append($("tpl").content.cloneNode(true));
+  build(isGM ? [self, ...players] : []);
+  $("ac").parentElement.querySelector("small").textContent = ac ? "CA · OWL" : "CA"; // mostra se há um tracker ligado
+  $("hp").parentElement.querySelector("small").textContent = bar ? "HP · OWL" : "HP";
+  const current = sheet, saveCurrent = save;
+  $("backup").append(backupPanel(current, (loaded) => {
+    saveCurrent.cancel(); // uma edição pendente não pode sobrescrever a ficha carregada
+    document.activeElement?.blur();
+    signature = ""; // força redesenhar a ficha
+    write(item.id, { ...current, ...loaded }, { hp: true, ac: true, all: true }); // mantém dono e "oculta" do token
+  }));
+  if (!isGM) document.querySelectorAll("#sheet .gm").forEach((n) => n.remove());
+  if (!isGM && !mine) {
+    $("msg").textContent = "Somente leitura.";
+    document.querySelectorAll("#sheet input, #sheet select, #sheet textarea, #sheet button:not([data-tab])").forEach((n) => (n.disabled = true));
+  }
+  document.querySelector("main").scrollTop = scroll;
+}
+
+// Junta rajadas de eventos (ex.: arrastar tokens): um desenho por vez, sem resultado antigo por cima do novo
+let busy = false, again = false;
+async function refresh() {
+  again = true;
+  if (busy) return;
+  busy = true;
+  try {
+    while (again) { again = false; await render(); }
+  } catch (error) {
+    console.error(error);
+  } finally {
+    busy = false;
+  }
+}
+
+OBR.onReady(async () => {
+  isGM = (await OBR.player.getRole()) === "GM";
+  me = OBR.player.id;
+  OBR.player.onChange(refresh);
+  OBR.party.onChange(refresh);
+  OBR.scene.items.onChange(refresh);
+  OBR.scene.onReadyChange(refresh);
+  window.addEventListener("storage", showLog);
+  showLog();
+  refresh();
+});
+</script>
