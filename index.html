@@ -72,8 +72,8 @@ function applyFx() {
   const name = $("fxname").value.trim(), n = Math.min(999, Math.floor(Number($("fxrounds").value)));
   if (!name) return $("fxname").focus();
   if (!(n >= 1)) return $("fxrounds").focus();
-  // left = n + 1: o personagem passa n turnos dele com o efeito, que acaba no começo do seguinte
-  send({ type: "fx", id: target, fx: { id: `sit-${Date.now()}`, name, total: n, left: n + 1 } });
+  // a contagem (left) é definida no core.js, que sabe de quem é a vez
+  send({ type: "fx", id: target, fx: { id: `sit-${Date.now()}`, name, total: n } });
   closeFx();
 }
 $("fxok").onclick = applyFx;
