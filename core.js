@@ -1,4 +1,4 @@
-export const INIT = "com.exemplo.sit/init", FX = "com.exemplo.sit/fx", STATE = "com.exemplo.sit/state", END = "com.exemplo.sit/fim";
+export const INIT = "com.exemplo.sit/init", FX = "com.exemplo.sit/fx", STATE = "com.exemplo.sit/state", END = "com.exemplo.sit/fim", NAME = "com.exemplo.sit/nome";
 const key = (e) => [e.value, e.mod, e.tie ?? 0];
 export const compare = (a, b) => key(b).reduce((r, v, i) => r || v - key(a)[i], 0) || a.name.localeCompare(b.name);
 export const tied = (list, e) => list.filter((x) => String(key(x)) === String(key(e)));
@@ -18,7 +18,7 @@ export function step(list, s, dir, others = []) {
 export const CMD = "com.exemplo.sit/cmd";
 export async function read(OBR) {
   const items = await OBR.scene.items.getItems((i) => i.metadata[INIT] || i.metadata[FX]?.length);
-  const all = items.map((i) => ({ ...i.metadata[INIT], id: i.id, name: i.metadata["com.exemplo.ficha/sheet"]?.name || i.text?.plainText || i.name,
+  const all = items.map((i) => ({ ...i.metadata[INIT], id: i.id, name: i.metadata[NAME] || i.metadata["com.exemplo.ficha/sheet"]?.name || i.text?.plainText || i.name,
     inList: !!i.metadata[INIT], fx: i.metadata[FX] ?? [], hidden: !i.visible || !!i.metadata[INIT]?.secret }));
   const state = (await OBR.scene.getMetadata())[STATE] ?? { round: 1, turn: null, pos: 0 };
   return { all, list: all.filter((e) => e.inList).sort(compare), state };
@@ -30,6 +30,13 @@ export async function run(OBR, cmd) {
   const init = (item, values) => item.metadata[INIT] && (item.metadata[INIT] = { ...item.metadata[INIT], ...values });
   if (cmd.type === "set") return edit([cmd.id], (item) => init(item, { [cmd.field]: cmd.value, tie: 0 }));
   if (cmd.type === "tie") return edit(Object.keys(cmd.rolls), (item) => init(item, { tie: cmd.rolls[item.id] }));
+  // nome só do SIT; vazio volta ao nome da ficha ou do token
+  if (cmd.type === "name") return edit([cmd.id], (item) => {
+    if (cmd.name) item.metadata[NAME] = cmd.name;
+    else delete item.metadata[NAME];
+  });
+  if (cmd.type === "fx") return edit([cmd.id], (item) =>
+    (item.metadata[FX] = [...(item.metadata[FX] ?? []).filter((f) => f.name.toLowerCase() !== cmd.fx.name.toLowerCase()), cmd.fx]));
   if (cmd.type === "unfx") return edit([cmd.id], (item) => (item.metadata[FX] = (item.metadata[FX] ?? []).filter((f) => f.id !== cmd.fx)));
   const { all, list, state } = await read(OBR);
   if (cmd.type === "reset") {
